@@ -1,0 +1,4 @@
+{
+  "GDPR": ["Data Privacy Protection Right", "Data Processing Agreement", "Data Breach Notification"],
+  "HIPAA": ["Protected Health Information", "Business Associate Agreement", "Data Breach Notification"]
+}

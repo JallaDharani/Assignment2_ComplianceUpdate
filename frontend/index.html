@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Contract Compliance Checker</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 30px; }
+    h2 { color: #2c3e50; }
+    .section { margin-top: 20px; padding: 15px; border: 1px solid #ccc; border-radius: 8px; background: #f9f9f9; }
+    ul { list-style-type: disc; margin-left: 20px; }
+    .risk-low { color: green; font-weight: bold; }
+    .risk-medium { color: orange; font-weight: bold; }
+    .risk-high { color: red; font-weight: bold; }
+    a.download-btn { display: inline-block; margin-top: 10px; padding: 8px 15px; background: #3498db; color: white; text-decoration: none; border-radius: 5px; }
+    a.download-btn:hover { background: #2980b9; }
+  </style>
+</head>
+<body>
+
+<h2>Contract Compliance Checker</h2>
+
+<form id="uform" enctype="multipart/form-data">
+  <label>Upload Contract (.docx):</label><br>
+  <input type="file" name="file" id="file" required/><br><br>
+
+  <label>Select Regulation:</label><br>
+  <select name="regulation" id="reg">
+    <option value="GDPR">GDPR</option>
+    <option value="HIPAA">HIPAA</option>
+  </select><br><br>
+
+  <button type="button" onclick="upload()">Upload & Analyze</button>
+</form>
+
+<div id="output" class="section" style="display:none;"></div>
+
+<script>
+async function upload(){
+  let fileInput = document.getElementById('file');
+  if(fileInput.files.length === 0) { alert("Please select a file!"); return; }
+
+  let f = fileInput.files[0];
+  let r = document.getElementById('reg').value;
+  let fd = new FormData();
+  fd.append('file', f);
+  fd.append('regulation', r);
+
+  let outputDiv = document.getElementById('output');
+  outputDiv.style.display = 'block';
+  outputDiv.innerHTML = '<em>Analyzing contract, please wait...</em>';
+
+  try {
+    let res = await fetch('/upload', {method:'POST', body: fd});
+    let j = await res.json();
+
+    // Determine risk class
+    let riskClass = j.risk.severity.toLowerCase();
+    if(riskClass === 'low') riskClass = 'risk-low';
+    else if(riskClass === 'medium') riskClass = 'risk-medium';
+    else riskClass = 'risk-high';
+
+    // Build HTML output
+    outputDiv.innerHTML = `
+      <h3>Analysis Complete!</h3>
+
+      <div>
+        <strong>Detected Clauses:</strong>
+        ${j.present_clauses.length > 0 ? '<ul>' + j.present_clauses.map(c => `<li>${c}</li>`).join('') + '</ul>' : '<p>None</p>'}
+      </div>
+
+      <div>
+        <strong>Missing Clauses:</strong>
+        ${j.missing_clauses.length > 0 ? '<ul>' + j.missing_clauses.map(c => `<li>${c}</li>`).join('') + '</ul>' : '<p>None</p>'}
+      </div>
+
+      <div>
+        <strong>Suggested Clauses:</strong>
+        ${Object.keys(j.suggestions).length > 0 ? '<ul>' + Object.entries(j.suggestions).map(([clause, text]) => `<li><strong>${clause}:</strong> ${text}</li>`).join('') + '</ul>' : '<p>None</p>'}
+      </div>
+
+      <div>
+        <strong>Risk Assessment:</strong>
+        <p>Score: ${j.risk.score} | Severity: <span class="${riskClass}">${j.risk.severity}</span></p>
+      </div>
+
+      ${j.download ? `<a class="download-btn" href="${j.download}">Download Modified Contract</a>` : ''}
+    `;
+  } catch(err) {
+    outputDiv.innerHTML = `<p style="color:red;">Error: ${err}</p>`;
+    console.error(err);
+  }
+}
+</script>
+
+</body>
+</html>

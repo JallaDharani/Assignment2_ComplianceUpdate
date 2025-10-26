@@ -2,5 +2,7 @@ venv/
 __pycache__/
 *.pyc
 *.pyo
-.env
-.DS_Store
+*.pyd
+*.DS_Store
+*.env
+datasets/cuad/
